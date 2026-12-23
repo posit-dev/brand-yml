@@ -181,21 +181,37 @@ brand_color_pluck <- function(brand, key) {
       )
     }
 
-    in_theme <- key %in% names(theme_colors)
-    in_theme_unseen <- in_theme && !key %in% visited
-    in_pal <- key %in% names(palette)
+    theme_key <- find_color_key(key, names(theme_colors))
+    in_theme <- !is.null(theme_key)
+    in_theme_unseen <- in_theme && !theme_key %in% visited
+
+    pal_key <- find_color_key(key, names(palette))
+    in_pal <- !is.null(pal_key)
 
     if (in_pal && !in_theme_unseen) {
       # Prioritize palette if theme was already visited
-      assert_no_cycles(p_key(key))
-      key <- check_string_or_null(p_key(key), palette[[key]])
+      assert_no_cycles(p_key(pal_key))
+      key <- check_string_or_null(p_key(pal_key), palette[[pal_key]])
     } else if (in_theme) {
-      assert_no_cycles(key)
-      key <- check_string_or_null(key, theme_colors[[key]])
+      assert_no_cycles(theme_key)
+      key <- check_string_or_null(theme_key, theme_colors[[theme_key]])
     } else {
       value <- key
     }
   }
 
   return(value)
+}
+
+find_color_key <- function(key, names) {
+  if (key %in% names) {
+    return(key)
+  }
+
+  idx <- match(as_snake_case(key), as_snake_case(names))
+  if (!is.na(idx)) {
+    return(names[[idx]])
+  }
+
+  NULL
 }

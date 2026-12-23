@@ -113,6 +113,59 @@ describe("brand_color_pluck()", {
     expect_error(brand_color_pluck(brand, "secondary"), "brand.color.secondary")
     expect_error(brand_color_pluck(brand, "black"), "brand.color.palette.black")
   })
+
+  it("resolves color references across kebab-case and snake_case names", {
+    brand <- as_brand_yml(list(
+      color = list(
+        primary = "blue",
+        secondary = "info",
+        info = "light-blue",
+        palette = list(
+          blue = "#004488",
+          light_blue = "#c3ddff"
+        )
+      )
+    ))
+
+    expect_equal(brand_color_pluck(brand, "primary"), "#004488")
+    expect_equal(brand_color_pluck(brand, "info"), "#c3ddff")
+    expect_equal(brand_color_pluck(brand, "secondary"), "#c3ddff")
+    expect_equal(brand_color_pluck(brand, "light-blue"), "#c3ddff")
+    expect_equal(brand_color_pluck(brand, "light_blue"), "#c3ddff")
+    expect_equal(brand_color_pluck(brand, "green"), "green")
+
+    raw_brand <- list(
+      color = list(
+        info = "light_blue",
+        palette = list("light-blue" = "#c3ddff")
+      )
+    )
+    expect_equal(brand_color_pluck(raw_brand, "info"), "#c3ddff")
+
+    both_brand <- list(
+      color = list(
+        palette = list("light-blue" = "#111111", "light_blue" = "#222222")
+      )
+    )
+    expect_equal(brand_color_pluck(both_brand, "light-blue"), "#111111")
+    expect_equal(brand_color_pluck(both_brand, "light_blue"), "#222222")
+  })
+
+  it("detects cyclic references across kebab-case and snake_case names", {
+    brand <- list(
+      color = list(
+        palette = list(
+          light_blue = "sky-blue",
+          sky_blue = "light-blue"
+        )
+      )
+    )
+
+    expect_error(
+      brand_color_pluck(brand, "light-blue"),
+      "palette.light_blue -> palette.sky_blue -> palette.light_blue"
+    )
+  })
 })
 
 test_that("brand.color is validated for unexpected fields and basic field structure", {
